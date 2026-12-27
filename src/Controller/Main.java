@@ -278,6 +278,33 @@ public class Main {
         });
     }
 
+    /** Fades a playing sound to silence over the given time, then stops it. */
+    public static void fadeOutSound(Clip clip, int millis) {
+        // Its own thread: on the sound thread, it would hold up other effects.
+        Thread fade = new Thread(() -> {
+            if (!clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
+                clip.stop();
+                return;
+            }
+            FloatControl gain = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
+            float normal = gain.getValue();
+            long start = System.nanoTime();
+            double left; // share of the loudness left, 1 down to 0
+            try {
+                while (clip.isRunning() && (left = 1 - (System.nanoTime() - start) / (millis * 1e6)) > 0) {
+                    gain.setValue(Math.max(gain.getMinimum(), normal + (float) (20 * Math.log10(left))));
+                    Thread.sleep(15);
+                }
+            } catch (InterruptedException e) {
+                // stop right away
+            }
+            clip.stop();
+            gain.setValue(normal);
+        }, "sound-fade");
+        fade.setDaemon(true);
+        fade.start();
+    }
+
     private static long nextFrameNanos = System.nanoTime();
 
     /**
