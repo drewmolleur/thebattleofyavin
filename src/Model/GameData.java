@@ -29,7 +29,7 @@ public class GameData {
             offenseDone.start();
             System.out.println(System.lineSeparator() + "Stage One COMPLETE");
             win.canvas.backgroundState.goNext(win.canvas);
-            new CountDown(7);
+            new CountDown(7 / AnimatedImage.CUTSCENE_SPEED);
         }
         // Back-Up Button
         if(enemiesLeft == 3 && defense == true) {

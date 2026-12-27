@@ -41,6 +41,13 @@ public class AnimatedImage {
      * at their stored rate. Override with -Dyavin.gif.speed=<factor>.
      */
     private static final double SPEED = Double.parseDouble(System.getProperty("yavin.gif.speed", "0.5"));
+    /**
+     * How much faster the cutscenes play than the other footage. Their scene
+     * timers are divided by this. The .mjpg files are made at this speed, so
+     * after changing it, change it in tools/make-smooth-footage.sh too and
+     * make those files again.
+     */
+    public static final double CUTSCENE_SPEED = 1.15;
     /** Decoding a frame slower than this is reported as a stall. */
     private static final long STALL_REPORT_NANOS = 150_000_000L;
 
@@ -52,18 +59,28 @@ public class AnimatedImage {
      * it was instead of restarting at the cut. Unused players are garbage
      * collected normally.
      */
-    public static synchronized AnimatedImage load(URL location) {
+    public static AnimatedImage load(URL location) {
+        return load(location, 1);
+    }
+
+    /** Like {@link #load(URL)}, for footage that plays at {@link #CUTSCENE_SPEED}. */
+    public static AnimatedImage loadCutscene(URL location) {
+        return load(location, CUTSCENE_SPEED);
+    }
+
+    private static synchronized AnimatedImage load(URL location, double speedUp) {
         String key = String.valueOf(location);
         WeakReference<AnimatedImage> ref = CACHE.get(key);
         AnimatedImage image = ref != null ? ref.get() : null;
         if (image == null) {
-            image = new AnimatedImage(location);
+            image = new AnimatedImage(location, speedUp);
             CACHE.put(key, new WeakReference<>(image));
         }
         return image;
     }
 
     private final URL location;
+    private final double speedUp;
     /** The 60 fps version of this footage if it has been made, else null and the GIF is played. */
     private SmoothFootage smooth;
     private GifDecoder decoder;
@@ -80,8 +97,9 @@ public class AnimatedImage {
     private Thread player;
     private volatile long lastDrawNanos = System.nanoTime();
 
-    public AnimatedImage(URL location) {
+    private AnimatedImage(URL location, double speedUp) {
         this.location = location;
+        this.speedUp = speedUp;
         try {
             decoder = new GifDecoder(location);
             // Decode the first frame right away so the first draw is not empty.
@@ -225,9 +243,9 @@ public class AnimatedImage {
     }
 
     /** How long to show a frame, in milliseconds. */
-    static int displayTime(int delayMs) {
+    private int displayTime(int delayMs) {
         int ms = delayMs < MIN_DELAY_MS ? DEFAULT_DELAY_MS : delayMs;
-        return (int) Math.round(ms / SPEED);
+        return (int) Math.round(ms / SPEED / speedUp);
     }
 
     private String name() {
