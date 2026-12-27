@@ -23,6 +23,7 @@ public class PlayerInputEventQueue {
             switch (inputEvent.type) {
 
                 case InputEvent.MOUSE_PRESSED:
+                    if (!Main.win.canvas.inBattle()) break;
                     MouseEvent e = (MouseEvent) inputEvent.event;
                     Point target = Main.win.canvas.toGamePoint(e.getX(), e.getY());
                     Missile m = new Missile(target.x, target.y);

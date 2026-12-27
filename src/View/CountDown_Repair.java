@@ -1,5 +1,7 @@
 package View;
 
+import Controller.Main;
+
 import java.util.Timer;
 import java.util.TimerTask;
 
@@ -14,8 +16,10 @@ public class CountDown_Repair {
 
     class CountDownTask extends TimerTask {
         public void run() {
-            System.out.println(System.lineSeparator() + "Repair Your X-Wing Now!");
-            MyWindow.repairButton.setEnabled(true);
+            if (Main.win.canvas.inBattle()) {
+                System.out.println(System.lineSeparator() + "Repair Your X-Wing Now!");
+                MyWindow.repairButton.setEnabled(true);
+            }
             timer.cancel();
         }
     }

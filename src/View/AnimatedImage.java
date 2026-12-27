@@ -41,10 +41,11 @@ public class AnimatedImage {
      * at their stored rate. Override with -Dyavin.gif.speed=<factor>.
      */
     private static final double SPEED = Double.parseDouble(System.getProperty("yavin.gif.speed", "0.5"));
-    /** Cutscenes play at the speed of the film. */
-    private static final double FILM_FPS = 24000 / 1001.0;
-    /** The GIFs repeat frames to make 30 a second but store a 30 ms delay, so film speed is 0.9 of their stored rate. */
-    private static final double FILM_SPEED = 0.9;
+    /**
+     * Cutscenes play a little faster than the rest: 15 film frames a second
+     * instead of 13.3. This is for the GIFs; the .mjpg files are made that way.
+     */
+    private static final double CUTSCENE_SPEED = 0.5625;
     /** Decoding a frame slower than this is reported as a stall. */
     private static final long STALL_REPORT_NANOS = 150_000_000L;
 
@@ -60,17 +61,17 @@ public class AnimatedImage {
         return load(location, false);
     }
 
-    /** Like {@link #load(URL)}, for footage that plays at film speed. */
+    /** Like {@link #load(URL)}, for cutscenes. */
     public static AnimatedImage loadCutscene(URL location) {
         return load(location, true);
     }
 
-    private static synchronized AnimatedImage load(URL location, boolean filmSpeed) {
+    private static synchronized AnimatedImage load(URL location, boolean cutscene) {
         String key = String.valueOf(location);
         WeakReference<AnimatedImage> ref = CACHE.get(key);
         AnimatedImage image = ref != null ? ref.get() : null;
         if (image == null) {
-            image = new AnimatedImage(location, filmSpeed);
+            image = new AnimatedImage(location, cutscene);
             CACHE.put(key, new WeakReference<>(image));
         }
         return image;
@@ -94,16 +95,16 @@ public class AnimatedImage {
     private Thread player;
     private volatile long lastDrawNanos = System.nanoTime();
 
-    private AnimatedImage(URL location, boolean filmSpeed) {
+    private AnimatedImage(URL location, boolean cutscene) {
         this.location = location;
-        this.speed = filmSpeed ? FILM_SPEED : SPEED;
+        this.speed = cutscene ? CUTSCENE_SPEED : SPEED;
         try {
             decoder = new GifDecoder(location);
             // Decode the first frame right away so the first draw is not empty.
             int delay = decoder.nextFrame();
             // The loop count is read from an extension that precedes the first frame.
             loopsRemaining = decoder.loopCount < 0 ? 0 : (decoder.loopCount == 0 ? -1 : decoder.loopCount - 1);
-            smooth = SmoothFootage.open(location, loopsRemaining != 0, filmSpeed ? FILM_FPS : 60 * SPEED / 0.5);
+            smooth = SmoothFootage.open(location, loopsRemaining != 0, cutscene ? 60 : 60 * SPEED / 0.5);
             if (smooth != null) {
                 decoder.close();
                 return;

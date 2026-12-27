@@ -24,12 +24,12 @@ public class GameData {
         // Narrative Engine
         int enemiesLeft = enemyObjects.size();
         // From Offense to Defense
-        if(enemiesLeft == 0 && defense == false && loaded == true) {
+        if(enemiesLeft == 0 && defense == false && loaded == true && win.canvas.backgroundState instanceof BackgroundState_2dGameplay_Offense) {
             defense = true;
             offenseDone.start();
             System.out.println(System.lineSeparator() + "Stage One COMPLETE");
             win.canvas.backgroundState.goNext(win.canvas);
-            new CountDown(4.2); // when completed.gif ends
+            new CountDown(6.7); // when completed.gif ends
         }
         // Back-Up Button
         if(enemiesLeft == 3 && defense == true) {
@@ -61,6 +61,9 @@ public class GameData {
             CountDown_DisableButton.timer.cancel();
             CountDown_UseTheForce.timer.cancel();
             MyWindow.useTheForceButton.setEnabled(false);
+        }
+        if (!win.canvas.inBattle()) {
+            return; // ships and shots wait while a cutscene is playing
         }
         // Remove Done Figures
         ArrayList<GameFigure> remove = new ArrayList<>();
