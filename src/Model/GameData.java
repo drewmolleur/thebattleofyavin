@@ -46,7 +46,7 @@ public class GameData {
             repair = false;
         }
 
-        if(CountDown_UseTheForce.count == 0 ){
+        if(CountDown_UseTheForce.count == 0 && !(win.canvas.backgroundState instanceof BackgroundState_Outcome_YouLose)) {
             themeSong.stop();
             onStart.start();
             quitButton.setVisible(true);
