@@ -9,7 +9,7 @@ public class BackgroundState_Outcome_YouWin implements BackgroundState {
     AnimatedImage image = AnimatedImage.loadCutscene(getClass().getResource("youWin.gif"));
 
     public BackgroundState_Outcome_YouWin() {
-        new CountDown_CockpitFade(8.1); // when "YOU WIN" is fully shown
+        new CountDown_CockpitFade(8.3); // when "YOU WIN" is fully shown
     }
 
     @Override
