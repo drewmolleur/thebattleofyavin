@@ -23,12 +23,6 @@ make_clip() {
     frames=$(ffprobe -v error -count_packets -select_streams v:0 -show_entries stream=nb_read_packets -of csv=p=0 "$name.gif" | tr -dc 0-9)
     # Half speed: each stored 30 ms frame lasts 60 ms.
     seconds=$(awk "BEGIN { print $frames * 0.06 }")
-    # These two are shorter than their scenes (16 s and 19 s), so they used to
-    # freeze on the last frame. Stretch them slightly to fill the scene.
-    case $name in
-        backUp) seconds=16.2 ;;
-        begin)  seconds=19.2 ;;
-    esac
     ffmpeg -v error -nostdin -y -i "$name.gif" -vf "format=rgba,premultiply=inplace=1,setpts=N/(30*TB),decimate=cycle=5,setpts=N*$seconds/($frames*0.8)/TB,format=yuv420p,minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,scale=in_range=tv:out_range=pc,format=yuvj420p" \
         -c:v mjpeg -q:v 4 -f mjpeg "$name.mjpg.part"
     mv "$name.mjpg.part" "$name.mjpg"

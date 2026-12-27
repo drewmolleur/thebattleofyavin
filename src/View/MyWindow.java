@@ -104,7 +104,7 @@ public class MyWindow extends JFrame {
                 useTheForceButton.setVisible(true);
                 useTheForceButton.setEnabled(false);
                 canvas.backgroundState.goNext(canvas);
-                new CountDown(19); // CHANGE BACKGROUND STATE
+                new CountDown(17.9); // CHANGE BACKGROUND STATE when begin.gif ends
             }
         });
         helpButton.addActionListener(e -> {
@@ -131,7 +131,7 @@ public class MyWindow extends JFrame {
         repairButton.addActionListener(e -> {
             if (Main.running) {
                 repairButton.setEnabled(false);
-                Main.repair.start();
+                Main.playSound(Main.repair);
                 canvas.backgroundState = new BackgroundState_2dGameplay_Repair();
                 new CountDown(5);
                 lightSaber=6;
@@ -141,8 +141,8 @@ public class MyWindow extends JFrame {
             if (Main.running) {
                 Main.backUp.start();
                 canvas.backgroundState.goNext(canvas);
-                new CountDown(16);
-                new CountDown_DisableButton(18);
+                new CountDown(14.7); // when backUp.gif ends
+                new CountDown_DisableButton(17);
                 backUpButton.setEnabled(false);
                 repairButton.setEnabled(false);
             }

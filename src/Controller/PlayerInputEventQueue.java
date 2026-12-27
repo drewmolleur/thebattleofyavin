@@ -29,7 +29,7 @@ public class PlayerInputEventQueue {
                     Missile m2 = new Missile(target.x + 100, target.y);
                     Main.gameData.friendObjects.add(m);
                     Main.gameData.friendObjects.add(m2);
-                    Main.xWingMissile.start();
+                    Main.playSound(Main.xWingMissile);
                     break;
                 case InputEvent.MOUSE_MOVED:
                     MousePointer mp = (MousePointer) Main.gameData.fixedObjects.get(0);

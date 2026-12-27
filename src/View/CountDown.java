@@ -9,9 +9,9 @@ public class CountDown {
 
     Timer timer;
 
-    public CountDown(int seconds) {
+    public CountDown(double seconds) {
         timer = new Timer();
-        timer.schedule(new CountDownTask(), seconds*1000);
+        timer.schedule(new CountDownTask(), Math.round(seconds*1000));
     }
 
     class CountDownTask extends TimerTask {

@@ -11,6 +11,8 @@ import javax.sound.sampled.*;
 import javax.swing.*;
 import java.awt.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class Main {
 
@@ -255,6 +257,25 @@ public class Main {
                 e.printStackTrace(); // e.g. a shot from a fighter that is already gone
             }
         }
+    }
+
+    private static final ExecutorService soundThread = Executors.newSingleThreadExecutor(task -> {
+        Thread t = new Thread(task, "sound-effects");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /**
+     * Plays a sound effect from its beginning. Clip.start() alone carries on
+     * from where the clip last stopped, so a finished clip stays silent. Done
+     * off the game thread because stopping a clip can take a moment.
+     */
+    public static void playSound(Clip clip) {
+        soundThread.execute(() -> {
+            clip.stop();
+            clip.setFramePosition(0);
+            clip.start();
+        });
     }
 
     private static long nextFrameNanos = System.nanoTime();

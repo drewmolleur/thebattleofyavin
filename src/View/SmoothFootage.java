@@ -30,7 +30,8 @@ import java.util.concurrent.TimeUnit;
 final class SmoothFootage {
 
     private static final int FILE_FPS = 60;
-    private static final int BUFFERS = 8;
+    /** Frames decoded ahead: 0.4 seconds, to ride out moments when the Mac is busy. */
+    private static final int BUFFERS = 24;
     /** Stop reading when nobody has drawn the footage for this long. */
     private static final long IDLE_STOP_NANOS = 2_000_000_000L;
 
@@ -53,6 +54,7 @@ final class SmoothFootage {
     private final BlockingQueue<BufferedImage> free = new ArrayBlockingQueue<>(BUFFERS);
     private final BlockingQueue<Future<BufferedImage>> decoded = new ArrayBlockingQueue<>(BUFFERS + 1);
     private volatile boolean reachedEnd;
+    private int buffersMade; // used only by the reader thread
     private Thread reader;
     private volatile long lastDrawNanos = System.nanoTime();
 
@@ -76,9 +78,6 @@ final class SmoothFootage {
         this.loops = loops;
         // The files were made at half the GIFs' stored speed.
         this.frameNanos = Math.round(1e9 / FILE_FPS * 0.5 / speed);
-        for (int i = 0; i < BUFFERS; i++) {
-            free.add(new BufferedImage(MyCanvas.GAME_WIDTH, MyCanvas.GAME_HEIGHT, BufferedImage.TYPE_3BYTE_BGR));
-        }
         ensureReading();
     }
 
@@ -91,11 +90,13 @@ final class SmoothFootage {
             advance(true);
             nextFrameDue = now + frameNanos;
         }
+        // When decoding falls behind, this skips frames to get back on time.
+        // The footage must keep its speed: scenes are timed to its length.
         while (now >= nextFrameDue && advance(false)) {
             nextFrameDue += frameNanos;
         }
-        if (now - nextFrameDue > 100_000_000L) {
-            nextFrameDue = now; // fell behind: carry on from here, don't race to catch up
+        if (now - nextFrameDue > 1_000_000_000L) {
+            nextFrameDue = now; // not drawn for a while: carry on from here
         }
         if (current != null) {
             g2.drawImage(current, x, y, null);
@@ -140,7 +141,7 @@ final class SmoothFootage {
     private void read() {
         try {
             while (true) {
-                BufferedImage target = free.poll(500, TimeUnit.MILLISECONDS);
+                BufferedImage target = nextBuffer();
                 if (target == null) {
                     if (System.nanoTime() - lastDrawNanos > IDLE_STOP_NANOS) {
                         return; // the scene moved on; draw() starts us again
@@ -168,6 +169,16 @@ final class SmoothFootage {
         } catch (InterruptedException e) {
             // stopping
         }
+    }
+
+    /** An image to decode into: a new one until all are made, then one that has been shown. */
+    private BufferedImage nextBuffer() throws InterruptedException {
+        BufferedImage image = free.poll();
+        if (image == null && buffersMade < BUFFERS) {
+            buffersMade++;
+            return new BufferedImage(MyCanvas.GAME_WIDTH, MyCanvas.GAME_HEIGHT, BufferedImage.TYPE_3BYTE_BGR);
+        }
+        return image != null ? image : free.poll(500, TimeUnit.MILLISECONDS);
     }
 
     private static BufferedImage decode(byte[] jpeg, BufferedImage target) throws IOException {
