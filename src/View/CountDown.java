@@ -9,15 +9,15 @@ public class CountDown {
 
     Timer timer;
 
-    public CountDown(int seconds) {
+    public CountDown(double seconds) {
         timer = new Timer();
-        timer.schedule(new CountDownTask(), seconds*1000);
+        timer.schedule(new CountDownTask(), Math.round(seconds*1000));
     }
 
     class CountDownTask extends TimerTask {
         public void run() {
             //System.out.println("Countdown Initiated");
-            Main.win.canvas.backgroundState.goNext(Main.win.canvas);
+            Main.runOnGameThread(() -> Main.win.canvas.backgroundState.goNext(Main.win.canvas));
             timer.cancel();
         }
     }

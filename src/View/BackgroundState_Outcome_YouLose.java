@@ -4,7 +4,11 @@ import java.awt.*;
 
 public class BackgroundState_Outcome_YouLose implements BackgroundState {
 
-    AnimatedImage image = new AnimatedImage(getClass().getResource("youLose.gif"));
+    AnimatedImage image = AnimatedImage.loadCutscene(getClass().getResource("youLose.gif"));
+
+    public BackgroundState_Outcome_YouLose() {
+        new CountDown_CockpitFade(4.15 / AnimatedImage.CUTSCENE_SPEED); // when "YOU LOSE" is fully shown
+    }
 
     @Override
     public void render(Graphics2D g2) {

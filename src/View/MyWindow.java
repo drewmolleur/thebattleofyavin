@@ -18,11 +18,11 @@ public class MyWindow extends JFrame {
 
         // INITIALIZE GAME WINDOW
         canvas = new MyCanvas();
-        Dimension dim = Toolkit.getDefaultToolkit().getScreenSize();
         setTitle("STAR WARS: The Battle Of Yavin");
-        setSize(1920, 880);
-        setLocation(dim.width/2-this.getSize().width/2, 0);
+        // If Swing or the OS ever shows the bare window between paints, show black, not white.
+        setBackground(Color.BLACK);
         var cp = getContentPane();
+        cp.setBackground(Color.BLACK);
         MouseEventListener listener = new MouseEventListener();
         KeyEventListener keyEventListener = new KeyEventListener();
         canvas.addMouseListener(listener);
@@ -50,6 +50,9 @@ public class MyWindow extends JFrame {
         useTheForceButton = new JButton("USE THE [BRUTE] FORCE");
         useTheForceButton.setPreferredSize(new Dimension(260, 50));
         useTheForceButton.setVisible(false);
+        for (JButton button : new JButton[]{helpButton, startButton, quitButton, repairButton, backUpButton, useTheForceButton}) {
+            button.setFont(GameFonts.button(13));
+        }
         JPanel buttonPanel = new JPanel();
         buttonPanel.setFocusable(false);
         buttonPanel.setBackground(Color.darkGray);
@@ -60,6 +63,23 @@ public class MyWindow extends JFrame {
         buttonPanel.add(backUpButton);
         buttonPanel.add(useTheForceButton);
         cp.add(BorderLayout.SOUTH, buttonPanel);
+
+        // SIZE THE WINDOW TO THE SCREEN
+        // The canvas wants its full 1920x816. On a smaller screen shrink it,
+        // keeping the aspect ratio, so nothing is cut off; the canvas scales
+        // the game image to fit and converts mouse positions back.
+        pack();
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int extraWidth = getWidth() - canvas.getWidth();      // window borders
+        int extraHeight = getHeight() - canvas.getHeight();   // title bar + button panel
+        double scale = Math.min(1.0, Math.min(
+                (screen.width - extraWidth) / (double) MyCanvas.GAME_WIDTH,
+                (screen.height - extraHeight) / (double) MyCanvas.GAME_HEIGHT));
+        canvas.setPreferredSize(new Dimension(
+                (int) Math.floor(MyCanvas.GAME_WIDTH * scale),
+                (int) Math.floor(MyCanvas.GAME_HEIGHT * scale)));
+        pack();
+        setLocation(screen.x + (screen.width - getWidth()) / 2, screen.y + (screen.height - getHeight()) / 2);
 
         // BUTTON FUNCTIONALITY
         startButton.addActionListener(e -> {
@@ -84,7 +104,7 @@ public class MyWindow extends JFrame {
                 useTheForceButton.setVisible(true);
                 useTheForceButton.setEnabled(false);
                 canvas.backgroundState.goNext(canvas);
-                new CountDown(19); // CHANGE BACKGROUND STATE
+                new CountDown(17.9 / AnimatedImage.CUTSCENE_SPEED); // CHANGE BACKGROUND STATE when begin.gif ends
             }
         });
         helpButton.addActionListener(e -> {
@@ -111,9 +131,9 @@ public class MyWindow extends JFrame {
         repairButton.addActionListener(e -> {
             if (Main.running) {
                 repairButton.setEnabled(false);
-                Main.repair.start();
+                Main.playSound(Main.repair);
                 canvas.backgroundState = new BackgroundState_2dGameplay_Repair();
-                new CountDown(5);
+                new CountDown(5 / AnimatedImage.CUTSCENE_SPEED);
                 lightSaber=6;
             }
         });
@@ -121,8 +141,8 @@ public class MyWindow extends JFrame {
             if (Main.running) {
                 Main.backUp.start();
                 canvas.backgroundState.goNext(canvas);
-                new CountDown(16);
-                new CountDown_DisableButton(18);
+                new CountDown(14.7 / AnimatedImage.CUTSCENE_SPEED); // when backUp.gif ends
+                new CountDown_DisableButton(15);
                 backUpButton.setEnabled(false);
                 repairButton.setEnabled(false);
             }

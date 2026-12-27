@@ -40,7 +40,7 @@ public class Shooter extends GameFigure {
 
     @Override
     public void render(Graphics2D g2) {
-        g2.drawImage(this.image, (int)base.x, (int)base.y, WIDTH, HEIGHT, null);
+        g2.drawImage(this.image, (int) (location.x - BASE_SIZE / 2), (int) (location.y - BASE_SIZE / 2), WIDTH, HEIGHT, null);
     }
 
     @Override

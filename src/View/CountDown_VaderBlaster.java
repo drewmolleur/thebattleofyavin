@@ -18,7 +18,8 @@ public class CountDown_VaderBlaster {
 
     class CountDownTask extends TimerTask {
         public void run() {
-            Main.gameData.enemyObjects.add(new VaderBlaster(0,0, (Vader)Main.gameData.enemyObjects.get(1)));
+            Main.runOnGameThread(() ->
+                    Main.gameData.enemyObjects.add(new VaderBlaster(0,0, (Vader)Main.gameData.enemyObjects.get(1))));
             timer.cancel();
         }
     }
