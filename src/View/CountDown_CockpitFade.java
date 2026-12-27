@@ -5,7 +5,7 @@ import Controller.Main;
 import java.util.Timer;
 import java.util.TimerTask;
 
-/** Fades out the cockpit sound over three seconds, once the closing words are on screen. */
+/** Fades out the cockpit sound over five seconds, once the closing words are on screen. */
 public class CountDown_CockpitFade {
 
     Timer timer;
@@ -17,7 +17,7 @@ public class CountDown_CockpitFade {
 
     class CountDownTask extends TimerTask {
         public void run() {
-            Main.fadeOutSound(Main.xWingNoise, 3000);
+            Main.fadeOutSound(Main.xWingNoise, 5000);
             timer.cancel();
         }
     }
