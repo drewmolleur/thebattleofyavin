@@ -4,11 +4,13 @@ import Model.*;
 import Model.Vader.Vader;
 import Model.tieFighter.tieFighter;
 import View.CountDown;
+import View.GameFonts;
 import View.MyCanvas;
 import View.MyWindow;
 import javax.sound.sampled.*;
 import javax.swing.*;
 import java.awt.*;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 public class Main {
 
@@ -19,7 +21,7 @@ public class Main {
     public static boolean running = false;
     public static int INDEX_MOUSE_POINTER = 0;
     public static int INDEX_SHOOTER = 1;
-    // Frames drawn per second. Override with -Dyavin.fps=<rate>.
+    // Frames drawn per second; set from the screen at startup. Override with -Dyavin.fps=<rate>.
     public static int FPS = Integer.getInteger("yavin.fps", 60);
     // Movement in this game is defined per update (pixels per step), so the
     // update rate *is* the game speed. Rendering stays at FPS regardless.
@@ -30,7 +32,6 @@ public class Main {
 
     public static void main(String[] args) {
         final long launched = launchedAt;
-        warmUpFonts();
 
         // INITIALIZE AUDIO ELEMENTS
         try {
@@ -146,6 +147,7 @@ public class Main {
         win.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         win.setResizable(false);
         win.setVisible(true);
+        matchScreenRefreshRate();
         System.out.println("startup: window shown after " + (System.currentTimeMillis() - launched) + " ms");
         new CountDown(3);
         gameData = new GameData();
@@ -159,17 +161,17 @@ public class Main {
 
     static void startScreen(){
         System.out.println("\n STAR WARS: The Battle Of Yavin \n Drew Molleur    |    Fall 2019");
-        Font font = new Font("Courier New", Font.PLAIN, 40);
+        Font font = GameFonts.title(40);
         gameData.friendObjects.add(new Text("OBJECT ORIENTED SOFTWARE DESIGN & CONSTRUCTION - DR.SUNG - FALL 2019", 150, 775, Color.WHITE, font));
         boolean firstFrame = true;
         while (!running) {
-            long startTime = System.currentTimeMillis();
+            runGameThreadTasks();
             Main.win.canvas.render();
             if (firstFrame) {
                 System.out.println("startup: first frame drawn after " + (System.currentTimeMillis() - launchedAt) + " ms");
                 firstFrame = false;
             }
-            sleepUntilNextFrame(startTime);
+            sleepUntilNextFrame();
         }
     }
 
@@ -207,6 +209,7 @@ public class Main {
             if (now - nextUpdate > 5 * updateInterval) {
                 nextUpdate = now; // stalled (e.g. loading a scene): don't try to catch up
             }
+            runGameThreadTasks();
             String stateBefore = win.canvas.backgroundState.getClass().getSimpleName();
             while (now >= nextUpdate) {
                 playerInputEventQueue.processInputEvents();
@@ -228,43 +231,64 @@ public class Main {
             } finally {
                 gameData.restorePositions();
             }
-            sleepUntilNextFrame(startTime);
+            sleepUntilNextFrame();
         }
     }
 
+    private static final ConcurrentLinkedQueue<Runnable> gameThreadTasks = new ConcurrentLinkedQueue<>();
+
     /**
-     * The first time text is drawn with a font named by family ("Courier New"
-     * on the title screen), Java on macOS enumerates every installed font,
-     * which can take several seconds and freezes the game while the system
-     * shows the spinning wait cursor. Do that work on a background thread
-     * right at launch, while the intro footage plays, so the title screen
-     * appears without a pause.
+     * Runs a task on the game thread before the next frame. The countdowns fire
+     * on their own threads; changing scenes or adding figures from there could
+     * collide with the game thread updating or drawing the same figures.
      */
-    static void warmUpFonts() {
-        Thread warmUp = new Thread(() -> {
-            java.awt.image.BufferedImage scratch = new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_RGB);
-            Graphics2D g = scratch.createGraphics();
-            try {
-                g.setFont(new Font("Courier New", Font.PLAIN, 40));
-                g.drawString("warm-up", 0, 0);
-            } finally {
-                g.dispose();
-            }
-            System.out.println("startup: fonts ready after " + (System.currentTimeMillis() - launchedAt) + " ms");
-        }, "font-warm-up");
-        warmUp.setDaemon(true);
-        warmUp.start();
+    public static void runOnGameThread(Runnable task) {
+        gameThreadTasks.add(task);
     }
 
-    // Wait out the rest of the frame so the loop runs at FPS frames per second.
-    static void sleepUntilNextFrame(long frameStartTime) {
-        long timeSpent = System.currentTimeMillis() - frameStartTime;
-        long sleepTime = (long) (1000.0 / FPS - timeSpent);
+    private static void runGameThreadTasks() {
+        Runnable task;
+        while ((task = gameThreadTasks.poll()) != null) {
+            try {
+                task.run();
+            } catch (RuntimeException e) {
+                e.printStackTrace(); // e.g. a shot from a fighter that is already gone
+            }
+        }
+    }
+
+    private static long nextFrameNanos = System.nanoTime();
+
+    /**
+     * Waits until the next frame is due. Frames are due at fixed times, so a
+     * late wake-up does not push back the ones after it. Thread.sleep can
+     * overshoot by a millisecond or so; the last stretch is a busy wait.
+     */
+    static void sleepUntilNextFrame() {
+        long now = System.nanoTime();
+        nextFrameNanos += 1_000_000_000L / FPS;
+        if (nextFrameNanos < now) {
+            nextFrameNanos = now; // running late: don't rush the following frames
+            return;
+        }
+        long sleepMillis = (nextFrameNanos - now) / 1_000_000L - 2;
         try {
-            if (sleepTime > 0) Thread.sleep(sleepTime);
+            if (sleepMillis > 0) Thread.sleep(sleepMillis);
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
+        while (System.nanoTime() < nextFrameNanos) {
+            Thread.onSpinWait();
+        }
+    }
+
+    /** Draws at the screen's refresh rate, within 60 to 120 frames per second. */
+    static void matchScreenRefreshRate() {
+        if (Integer.getInteger("yavin.fps") == null) {
+            int refreshRate = win.getGraphicsConfiguration().getDevice().getDisplayMode().getRefreshRate();
+            FPS = Math.max(60, Math.min(120, refreshRate));
+        }
+        System.out.println("startup: drawing " + FPS + " frames per second");
     }
 
     static void processCollisions() {

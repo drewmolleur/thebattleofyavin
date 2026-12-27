@@ -20,8 +20,10 @@ public class CountDown_tieFighterBlaster {
 
     class CountDownTask extends TimerTask {
         public void run() {
-            Main.gameData.enemyObjects.add(new tieFighterBlaster(0,0, (tieFighter)Main.gameData.enemyObjects.get(0)));
-            Main.gameData.enemyObjects.add(new tieFighterBlaster(0,0, (tieFighter)Main.gameData.enemyObjects.get(2)));
+            Main.runOnGameThread(() -> {
+                Main.gameData.enemyObjects.add(new tieFighterBlaster(0,0, (tieFighter)Main.gameData.enemyObjects.get(0)));
+                Main.gameData.enemyObjects.add(new tieFighterBlaster(0,0, (tieFighter)Main.gameData.enemyObjects.get(2)));
+            });
             timer.cancel();
         }
     }

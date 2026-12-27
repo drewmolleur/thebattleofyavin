@@ -50,6 +50,9 @@ public class MyWindow extends JFrame {
         useTheForceButton = new JButton("USE THE [BRUTE] FORCE");
         useTheForceButton.setPreferredSize(new Dimension(260, 50));
         useTheForceButton.setVisible(false);
+        for (JButton button : new JButton[]{helpButton, startButton, quitButton, repairButton, backUpButton, useTheForceButton}) {
+            button.setFont(GameFonts.button(13));
+        }
         JPanel buttonPanel = new JPanel();
         buttonPanel.setFocusable(false);
         buttonPanel.setBackground(Color.darkGray);

@@ -1,1 +1,8 @@
 # Ignore all GIFs
+
+# Built locally
+/build/
+/game.log
+# Made by tools/make-smooth-footage.sh
+*.mjpg
+*.mjpg.part

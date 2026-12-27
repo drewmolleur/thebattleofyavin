@@ -8,11 +8,11 @@ import Model.Shooter;
 import java.awt.Point;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
-import java.util.LinkedList;
+import java.util.concurrent.ConcurrentLinkedDeque;
 
 public class PlayerInputEventQueue {
 
-    public LinkedList<InputEvent> queue = new LinkedList<>();
+    public ConcurrentLinkedDeque<InputEvent> queue = new ConcurrentLinkedDeque<>(); // filled by the UI thread
 
     public void processInputEvents() {
 

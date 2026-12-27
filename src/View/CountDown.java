@@ -17,7 +17,7 @@ public class CountDown {
     class CountDownTask extends TimerTask {
         public void run() {
             //System.out.println("Countdown Initiated");
-            Main.win.canvas.backgroundState.goNext(Main.win.canvas);
+            Main.runOnGameThread(() -> Main.win.canvas.backgroundState.goNext(Main.win.canvas));
             timer.cancel();
         }
     }

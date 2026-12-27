@@ -64,6 +64,8 @@ public class AnimatedImage {
     }
 
     private final URL location;
+    /** The 60 fps version of this footage if it has been made, else null and the GIF is played. */
+    private SmoothFootage smooth;
     private GifDecoder decoder;
     private int loopsRemaining;      // -1 = forever
     private volatile boolean finished; // animation ended (or failed): hold the last frame
@@ -86,6 +88,11 @@ public class AnimatedImage {
             int delay = decoder.nextFrame();
             // The loop count is read from an extension that precedes the first frame.
             loopsRemaining = decoder.loopCount < 0 ? 0 : (decoder.loopCount == 0 ? -1 : decoder.loopCount - 1);
+            smooth = SmoothFootage.open(location, loopsRemaining != 0, SPEED);
+            if (smooth != null) {
+                decoder.close();
+                return;
+            }
             if (delay < 0) {
                 finished = true;
             } else {
@@ -100,6 +107,10 @@ public class AnimatedImage {
 
     /** Draws the most recent complete frame at the given position. */
     public void draw(Graphics2D g2, int x, int y) {
+        if (smooth != null) {
+            smooth.draw(g2, x, y);
+            return;
+        }
         lastDrawNanos = System.nanoTime();
         ensurePlaying();
         BufferedImage frame;
