@@ -37,8 +37,8 @@ to_mjpg() { # output name, then ffmpeg input arguments
     mv "src/View/$name.mjpg.part" "src/View/$name.mjpg"
 }
 
-make_clip() { # name, "loop" or "once", 60 fps frames per two film frames
-    local name=$1 loop=$2 per_two=$3 work frames
+make_clip() { # name, "loop" or "once", 60 fps frames per two film frames, film frames to keep
+    local name=$1 loop=$2 per_two=$3 work frames; shift 3
     get_rife
     work=$(mktemp -d "$PWD/.footage-work.XXXXXX")
     mkdir "$work/film" "$work/rife" "$work/picked"
@@ -51,7 +51,7 @@ make_clip() { # name, "loop" or "once", 60 fps frames per two film frames
     fi
     "tools/rife/$RIFE_NAME/rife-ncnn-vulkan" -i "$work/film" -o "$work/rife" -m "$PWD/tools/rife/$RIFE_NAME/rife-v4.6" -n $((frames * per_two / 2)) 2> "$work/rife.log" \
         || { cat "$work/rife.log" >&2; return 1; }
-    java tools/PickFrames.java "$work/film" "$work/rife" "$work/picked" "$loop"
+    java tools/PickFrames.java "$work/film" "$work/rife" "$work/picked" "$loop" "$@"
     to_mjpg "$name" in_range=pc -framerate 60 -i "$work/picked/%08d.png"
     rm -rf "$work"
 }
@@ -61,7 +61,12 @@ for name in "$@"; do
     [ -s "src/View/$name.mjpg" ] && { echo "$name: already there"; continue; }
     [ -s "footage/$name.mp4" ] || { echo "$name: footage/$name.mp4 is missing" >&2; exit 1; }
     case $name in
-        begin|completed|repair|backUp|youWin|youLose) make_clip "$name" once 8 ;;
+        # The ranges are shots where RIFE loses the wings of ships in front of
+        # the rushing trench walls, or bends the letters of USE THE FORCE.
+        begin) make_clip "$name" once 8 214-242 ;;
+        completed) make_clip "$name" once 8 79-101 ;;
+        backUp) make_clip "$name" once 8 0-36 74-125 162-198 ;;
+        repair|youWin|youLose) make_clip "$name" once 8 ;;
         onStart|2dGameplay|3dGameplay) make_clip "$name" loop 9 ;;
         dashboard) make_clip "$name" once 9 ;;
         *) echo "$name: unknown clip" >&2; exit 1 ;;

@@ -13,8 +13,9 @@ import java.util.stream.IntStream;
  * that is there for a single frame. RIFE would melt one into the other, so
  * the nearest film frame is used instead.
  *
- * Arguments: film frames folder, RIFE frames folder, output folder, and
- * "loop" when the last film frame is a copy of the first.
+ * Arguments: film frames folder, RIFE frames folder, output folder, "loop"
+ * when the last film frame is a copy of the first or else "once", and any
+ * ranges of film frames ("79-101") that RIFE gets wrong in other ways.
  */
 public class PickFrames {
 
@@ -54,7 +55,7 @@ public class PickFrames {
         for (int i = 0; i < steps; i++) {
             double[] near = IntStream.rangeClosed(Math.max(0, i - 4), Math.min(steps - 1, i + 4)).mapToDouble(j -> brightness[j]).sorted().toArray();
             boolean cut = brightness[i] > CUT_BRIGHTNESS && brightness[i] > CUT_VS_NEIGHBOURS * near[near.length / 2];
-            keepFilm[i] = cut || colour[i] > FLASH_AREA;
+            keepFilm[i] = cut || colour[i] > FLASH_AREA || inRange(i, args);
             if (keepFilm[i]) {
                 kept.append(' ').append(i);
             }
@@ -75,6 +76,16 @@ public class PickFrames {
             Files.createLink(new File(args[2], String.format("%08d.png", ++written)).toPath(), source.toPath());
         }
         System.out.println("  " + written + " frames, " + fromFilm + " straight from the film; film steps kept:" + kept);
+    }
+
+    private static boolean inRange(int frame, String[] args) {
+        for (int a = 4; a < args.length; a++) {
+            String[] range = args[a].split("-");
+            if (frame >= Integer.parseInt(range[0]) && frame <= Integer.parseInt(range[1])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static File[] pngs(String folder) {
