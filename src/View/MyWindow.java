@@ -104,7 +104,7 @@ public class MyWindow extends JFrame {
                 useTheForceButton.setVisible(true);
                 useTheForceButton.setEnabled(false);
                 canvas.backgroundState.goNext(canvas);
-                new CountDown(17.9 / AnimatedImage.CUTSCENE_SPEED); // CHANGE BACKGROUND STATE when begin.gif ends
+                new CountDown(10.1); // CHANGE BACKGROUND STATE when begin.gif ends
             }
         });
         helpButton.addActionListener(e -> {
@@ -133,7 +133,7 @@ public class MyWindow extends JFrame {
                 repairButton.setEnabled(false);
                 Main.playSound(Main.repair);
                 canvas.backgroundState = new BackgroundState_2dGameplay_Repair();
-                new CountDown(5 / AnimatedImage.CUTSCENE_SPEED);
+                new CountDown(3.75); // when repair.gif ends
                 lightSaber=6;
             }
         });
@@ -141,8 +141,8 @@ public class MyWindow extends JFrame {
             if (Main.running) {
                 Main.backUp.start();
                 canvas.backgroundState.goNext(canvas);
-                new CountDown(14.7 / AnimatedImage.CUTSCENE_SPEED); // when backUp.gif ends
-                new CountDown_DisableButton(15);
+                new CountDown(8.25); // when backUp.gif ends
+                new CountDown_DisableButton(10);
                 backUpButton.setEnabled(false);
                 repairButton.setEnabled(false);
             }
@@ -151,8 +151,8 @@ public class MyWindow extends JFrame {
             if (Main.running) {
                 Main.theMission.start();
                 System.out.println("YOU WIN! Remember: The Force Will Be With You... Always!");
-                new CountDown(18);
-                new CountDown_ShowButtons(18);
+                new CountDown(11.9); // when youWin.gif ends
+                new CountDown_ShowButtons(12);
                 CountDown_DisableButton.timer.cancel();
                 CountDown_UseTheForce.timer.cancel();
                 canvas.backgroundState.goNext(canvas);

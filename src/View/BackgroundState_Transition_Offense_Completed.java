@@ -18,6 +18,7 @@ public class BackgroundState_Transition_Offense_Completed implements BackgroundS
 
     @Override
     public void goNext(MyCanvas canvas) {
+        Main.fadeOutSound(Main.offenseDone, 1000); // it is longer than this scene
         MyWindow.repairButton.setEnabled(false);
         addTieFighterWithListener(400,700);
         addVaderWithListener(700,700);

@@ -21,7 +21,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Plays the 60 fps footage made by tools/make-smooth-footage.sh: a file of
+ * Plays the footage made by tools/make-smooth-footage.sh: a file of
  * JPEG images one after another. Frames are decoded ahead of time on
  * background threads into a small set of reused images.
  *
@@ -29,8 +29,7 @@ import java.util.concurrent.TimeUnit;
  */
 final class SmoothFootage {
 
-    private static final int FILE_FPS = 60;
-    /** Frames decoded ahead: 0.4 seconds, to ride out moments when the Mac is busy. */
+    /** Frames decoded ahead: 0.4 seconds or more, to ride out moments when the Mac is busy. */
     private static final int BUFFERS = 24;
     /** Stop reading when nobody has drawn the footage for this long. */
     private static final long IDLE_STOP_NANOS = 2_000_000_000L;
@@ -63,21 +62,20 @@ final class SmoothFootage {
     private long nextFrameDue;
 
     /** Returns a player for the footage, or null if the file does not exist. */
-    static SmoothFootage open(URL gif, boolean loops, double speed) {
+    static SmoothFootage open(URL gif, boolean loops, double fps) {
         try {
             URL location = new URL(gif.toString().replaceAll("\\.gif$", ".mjpg"));
-            return new SmoothFootage(location, location.openStream(), loops, speed);
+            return new SmoothFootage(location, location.openStream(), loops, fps);
         } catch (IOException e) {
             return null;
         }
     }
 
-    private SmoothFootage(URL location, InputStream in, boolean loops, double speed) {
+    private SmoothFootage(URL location, InputStream in, boolean loops, double fps) {
         this.location = location;
         this.in = new BufferedInputStream(in, 1 << 16);
         this.loops = loops;
-        // The files were made at half the GIFs' stored speed.
-        this.frameNanos = Math.round(1e9 / FILE_FPS * 0.5 / speed);
+        this.frameNanos = Math.round(1e9 / fps);
         ensureReading();
     }
 

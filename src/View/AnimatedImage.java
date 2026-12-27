@@ -41,13 +41,10 @@ public class AnimatedImage {
      * at their stored rate. Override with -Dyavin.gif.speed=<factor>.
      */
     private static final double SPEED = Double.parseDouble(System.getProperty("yavin.gif.speed", "0.5"));
-    /**
-     * How much faster the cutscenes play than the other footage. Their scene
-     * timers are divided by this. The .mjpg files are made at this speed, so
-     * after changing it, change it in tools/make-smooth-footage.sh too and
-     * make those files again.
-     */
-    public static final double CUTSCENE_SPEED = 1.15;
+    /** Cutscenes play at the speed of the film. */
+    private static final double FILM_FPS = 24000 / 1001.0;
+    /** The GIFs repeat frames to make 30 a second but store a 30 ms delay, so film speed is 0.9 of their stored rate. */
+    private static final double FILM_SPEED = 0.9;
     /** Decoding a frame slower than this is reported as a stall. */
     private static final long STALL_REPORT_NANOS = 150_000_000L;
 
@@ -60,28 +57,28 @@ public class AnimatedImage {
      * collected normally.
      */
     public static AnimatedImage load(URL location) {
-        return load(location, 1);
+        return load(location, false);
     }
 
-    /** Like {@link #load(URL)}, for footage that plays at {@link #CUTSCENE_SPEED}. */
+    /** Like {@link #load(URL)}, for footage that plays at film speed. */
     public static AnimatedImage loadCutscene(URL location) {
-        return load(location, CUTSCENE_SPEED);
+        return load(location, true);
     }
 
-    private static synchronized AnimatedImage load(URL location, double speedUp) {
+    private static synchronized AnimatedImage load(URL location, boolean filmSpeed) {
         String key = String.valueOf(location);
         WeakReference<AnimatedImage> ref = CACHE.get(key);
         AnimatedImage image = ref != null ? ref.get() : null;
         if (image == null) {
-            image = new AnimatedImage(location, speedUp);
+            image = new AnimatedImage(location, filmSpeed);
             CACHE.put(key, new WeakReference<>(image));
         }
         return image;
     }
 
     private final URL location;
-    private final double speedUp;
-    /** The 60 fps version of this footage if it has been made, else null and the GIF is played. */
+    private final double speed;
+    /** The better version of this footage if it has been made, else null and the GIF is played. */
     private SmoothFootage smooth;
     private GifDecoder decoder;
     private int loopsRemaining;      // -1 = forever
@@ -97,16 +94,16 @@ public class AnimatedImage {
     private Thread player;
     private volatile long lastDrawNanos = System.nanoTime();
 
-    private AnimatedImage(URL location, double speedUp) {
+    private AnimatedImage(URL location, boolean filmSpeed) {
         this.location = location;
-        this.speedUp = speedUp;
+        this.speed = filmSpeed ? FILM_SPEED : SPEED;
         try {
             decoder = new GifDecoder(location);
             // Decode the first frame right away so the first draw is not empty.
             int delay = decoder.nextFrame();
             // The loop count is read from an extension that precedes the first frame.
             loopsRemaining = decoder.loopCount < 0 ? 0 : (decoder.loopCount == 0 ? -1 : decoder.loopCount - 1);
-            smooth = SmoothFootage.open(location, loopsRemaining != 0, SPEED);
+            smooth = SmoothFootage.open(location, loopsRemaining != 0, filmSpeed ? FILM_FPS : 60 * SPEED / 0.5);
             if (smooth != null) {
                 decoder.close();
                 return;
@@ -245,7 +242,7 @@ public class AnimatedImage {
     /** How long to show a frame, in milliseconds. */
     private int displayTime(int delayMs) {
         int ms = delayMs < MIN_DELAY_MS ? DEFAULT_DELAY_MS : delayMs;
-        return (int) Math.round(ms / SPEED / speedUp);
+        return (int) Math.round(ms / speed);
     }
 
     private String name() {

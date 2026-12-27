@@ -1,5 +1,7 @@
 package View;
 
+import Controller.Main;
+
 import java.awt.*;
 
 public class BackgroundState_Transition_BackUp implements BackgroundState {
@@ -13,6 +15,7 @@ public class BackgroundState_Transition_BackUp implements BackgroundState {
 
     @Override
     public void goNext(MyCanvas canvas) {
+        Main.fadeOutSound(Main.backUp, 1000); // it is longer than this scene
         canvas.backgroundState = new BackgroundState_3dGameplay_UseTheForce();
     }
 }
