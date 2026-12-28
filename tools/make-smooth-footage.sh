@@ -19,6 +19,8 @@ cd "$(dirname "$0")/.."
 RIFE_NAME=rife-ncnn-vulkan-20221029-macos
 RIFE_SHA256=4a63a1f3c9c715773c57d2ee51df1b315ed20cd6c63103e45c483ecc4400b595
 
+rm -rf .footage-work.* # left behind if an earlier run was stopped
+
 get_rife() {
     [ -x "tools/rife/$RIFE_NAME/rife-ncnn-vulkan" ] && return
     echo "downloading RIFE (440 MB)"

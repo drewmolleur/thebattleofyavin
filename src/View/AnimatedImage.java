@@ -56,22 +56,29 @@ public class AnimatedImage {
      * same file while any of them is alive, so the footage carries on where
      * it was instead of restarting at the cut. Unused players are garbage
      * collected normally.
+     *
+     * This one is for footage that starts over when it ends.
      */
     public static AnimatedImage load(URL location) {
-        return load(location, false);
+        return load(location, false, true);
+    }
+
+    /** Like {@link #load(URL)}, for footage that stays on its last frame. */
+    public static AnimatedImage loadOnce(URL location) {
+        return load(location, false, false);
     }
 
     /** Like {@link #load(URL)}, for cutscenes. */
     public static AnimatedImage loadCutscene(URL location) {
-        return load(location, true);
+        return load(location, true, false);
     }
 
-    private static synchronized AnimatedImage load(URL location, boolean cutscene) {
+    private static synchronized AnimatedImage load(URL location, boolean cutscene, boolean loops) {
         String key = String.valueOf(location);
         WeakReference<AnimatedImage> ref = CACHE.get(key);
         AnimatedImage image = ref != null ? ref.get() : null;
         if (image == null) {
-            image = new AnimatedImage(location, cutscene);
+            image = new AnimatedImage(location, cutscene, loops);
             CACHE.put(key, new WeakReference<>(image));
         }
         return image;
@@ -95,20 +102,20 @@ public class AnimatedImage {
     private Thread player;
     private volatile long lastDrawNanos = System.nanoTime();
 
-    private AnimatedImage(URL location, boolean cutscene) {
+    private AnimatedImage(URL location, boolean cutscene, boolean loops) {
         this.location = location;
         this.speed = cutscene ? CUTSCENE_SPEED : SPEED;
+        // Tried first, so the GIF does not even have to be downloaded.
+        smooth = SmoothFootage.open(location, loops, cutscene ? 60 : 60 * SPEED / 0.5);
+        if (smooth != null) {
+            return;
+        }
         try {
             decoder = new GifDecoder(location);
             // Decode the first frame right away so the first draw is not empty.
             int delay = decoder.nextFrame();
             // The loop count is read from an extension that precedes the first frame.
             loopsRemaining = decoder.loopCount < 0 ? 0 : (decoder.loopCount == 0 ? -1 : decoder.loopCount - 1);
-            smooth = SmoothFootage.open(location, loopsRemaining != 0, cutscene ? 60 : 60 * SPEED / 0.5);
-            if (smooth != null) {
-                decoder.close();
-                return;
-            }
             if (delay < 0) {
                 finished = true;
             } else {
