@@ -71,3 +71,6 @@ returns to it.
   its `CountDown` in `MyWindow` or `GameData` too.
 - **To remake a clip,** delete its `.mjpg` and run
   `tools/make-smooth-footage.sh <name>`. The `.mjpg` files are not in git.
+- **Do not commit `footage/` after a first install.** The script replaces the
+  small Git LFS files with the real videos. Git may list them as changed, but
+  they are not. Without Git LFS installed, `git add -A` would commit 117 MB.
