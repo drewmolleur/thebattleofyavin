@@ -1,1 +1,2 @@
 *.gif filter=lfs diff=lfs merge=lfs -text
+footage/*.mp4 filter=lfs diff=lfs merge=lfs -text
