@@ -21,7 +21,7 @@ public class BackgroundState_2dGameplay_Defense implements BackgroundState {
         if (Main.lightSaber >= 1 && Main.lightSaber <= 6) {
             health = HealthOverlay.forLightSaber(Main.lightSaber);
         }
-        else if (Main.lightSaber == 0) {
+        else if (Main.lightSaber <= 0) {
             themeSong.stop();
             onStart.start();
             gameData.defense = true;

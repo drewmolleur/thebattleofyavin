@@ -1,6 +1,6 @@
 package View;
 
-import Model.GameData;
+import Controller.Main;
 
 import java.awt.*;
 
@@ -10,6 +10,13 @@ public class BackgroundState_2dGameplay_Repair implements BackgroundState {
 
     AnimatedImage image = AnimatedImage.loadCutscene(getClass().getResource("repair.gif"));
 
+    private final BackgroundState stage;
+
+    /** @param stage the stage to go back to after the repair */
+    public BackgroundState_2dGameplay_Repair(BackgroundState stage) {
+        this.stage = stage;
+    }
+
     @Override
     public void render(Graphics2D g2) {
         image.draw(g2, 0, 0);
@@ -17,8 +24,8 @@ public class BackgroundState_2dGameplay_Repair implements BackgroundState {
 
     @Override
     public void goNext(MyCanvas canvas) {
-        GameData.loaded = true;
+        Main.fadeOutSound(Main.repair, 1000); // it is longer than this scene
         repairButton.setEnabled(false);
-        canvas.backgroundState = new BackgroundState_2dGameplay_Offense();
+        canvas.backgroundState = stage;
     }
 }

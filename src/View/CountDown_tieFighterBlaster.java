@@ -6,6 +6,7 @@ import Model.VaderBlaster.VaderBlaster;
 import Model.tieFighter.tieFighter;
 import Model.tieFighterBlaster.tieFighterBlaster;
 
+import java.util.ArrayList;
 import java.util.Timer;
 import java.util.TimerTask;
 
@@ -21,8 +22,12 @@ public class CountDown_tieFighterBlaster {
     class CountDownTask extends TimerTask {
         public void run() {
             Main.runOnGameThread(() -> {
-                Main.gameData.enemyObjects.add(new tieFighterBlaster(0,0, (tieFighter)Main.gameData.enemyObjects.get(0)));
-                Main.gameData.enemyObjects.add(new tieFighterBlaster(0,0, (tieFighter)Main.gameData.enemyObjects.get(2)));
+                if (!Main.win.canvas.inBattle()) return;
+                for (var enemy : new ArrayList<>(Main.gameData.enemyObjects)) {
+                    if (enemy instanceof tieFighter) {
+                        Main.gameData.enemyObjects.add(new tieFighterBlaster(0,0, (tieFighter) enemy));
+                    }
+                }
             });
             timer.cancel();
         }

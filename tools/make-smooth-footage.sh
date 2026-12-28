@@ -1,41 +1,75 @@
 #!/bin/bash
-# Makes 60 fps versions of the GIF backgrounds: src/View/<name>.mjpg
+# Makes the footage the game plays, src/View/<name>.mjpg, from the original
+# 24 fps videos in footage/<name>.mp4.
 #
-# The GIFs hold 24 fps film converted to 30 fps by repeating every fifth
-# frame, and the game plays them at half speed. That leaves about 13 distinct
-# frames a second with an uneven rhythm, which looks choppy. This drops the
-# repeats, spaces the rest evenly, and has ffmpeg compute the in-between
-# frames by tracking motion.
+# The game plays the footage slower than the film: 15 film frames a second in
+# the cutscenes and 13.3 in the title, briefing and gameplay backgrounds. RIFE
+# (an AI tool, downloaded to tools/rife the first time) makes the frames in
+# between, up to 60. It cannot follow cuts, flashes and laser bolts;
+# tools/PickFrames.java keeps the original frames there.
 #
-# The game uses a .mjpg when it is there and the GIF when it is not. The files
-# are not in git. Needs ffmpeg. Existing files are kept; delete one to redo it.
+# The game plays the GIFs when a .mjpg is missing. Neither the videos nor the
+# .mjpg files are in git. Needs macOS, ffmpeg and Java 11 or later. Existing
+# files are kept; delete one to make it again.
 #
 # Usage: tools/make-smooth-footage.sh [clip name ...]
 set -euo pipefail
-cd "$(dirname "$0")/../src/View"
+cd "$(dirname "$0")/.."
 
-make_clip() {
-    local name=$1 frames seconds
-    [ -s "$name.mjpg" ] && { echo "$name: already there"; return; }
-    if [ "$(wc -c < "$name.gif")" -lt 1000 ]; then
-        echo "$name: the GIF is a Git LFS pointer, run 'git lfs pull' first" >&2; return 1
-    fi
-    frames=$(ffprobe -v error -count_packets -select_streams v:0 -show_entries stream=nb_read_packets -of csv=p=0 "$name.gif" | tr -dc 0-9)
-    # Half speed: each stored 30 ms frame lasts 60 ms.
-    seconds=$(awk "BEGIN { print $frames * 0.06 }")
-    # Cutscenes play a little faster: AnimatedImage.CUTSCENE_SPEED.
-    case $name in
-        begin|completed|repair|backUp|youWin|youLose) seconds=$(awk "BEGIN { print $seconds / 1.15 }") ;;
-    esac
-    ffmpeg -v error -nostdin -y -i "$name.gif" -vf "format=rgba,premultiply=inplace=1,setpts=N/(30*TB),decimate=cycle=5,setpts=N*$seconds/($frames*0.8)/TB,format=yuv420p,minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,scale=in_range=tv:out_range=pc,format=yuvj420p" \
-        -c:v mjpeg -q:v 4 -f mjpeg "$name.mjpg.part"
-    mv "$name.mjpg.part" "$name.mjpg"
-    echo "$name: done, $seconds s"
+RIFE_NAME=rife-ncnn-vulkan-20221029-macos
+RIFE_SHA256=4a63a1f3c9c715773c57d2ee51df1b315ed20cd6c63103e45c483ecc4400b595
+
+get_rife() {
+    [ -x "tools/rife/$RIFE_NAME/rife-ncnn-vulkan" ] && return
+    echo "downloading RIFE (440 MB)"
+    mkdir -p tools/rife
+    curl -fL --progress-bar -o tools/rife/rife.zip "https://github.com/nihui/rife-ncnn-vulkan/releases/download/20221029/$RIFE_NAME.zip"
+    echo "$RIFE_SHA256  tools/rife/rife.zip" | shasum -a 256 -c -
+    unzip -q tools/rife/rife.zip -d tools/rife
+    rm tools/rife/rife.zip
 }
-export -f make_clip
 
-if [ $# -eq 0 ]; then
-    # The clips the game shows, longest first.
-    set -- onStart 2dGameplay youWin begin backUp dashboard youLose completed repair 3dGameplay
-fi
-printf '%s\n' "$@" | xargs -P 6 -I{} bash -c 'make_clip "$1"' _ {}
+# JPEG uses other colour rules than HD video, hence the conversion.
+to_mjpg() { # output name, then ffmpeg input arguments
+    local name=$1 from=$2; shift 2
+    ffmpeg -v error -nostdin -y "$@" -an -vf "scale=$from:out_color_matrix=bt601:out_range=pc,format=yuvj420p" \
+        -c:v mjpeg -q:v 3 -f mjpeg "src/View/$name.mjpg.part"
+    mv "src/View/$name.mjpg.part" "src/View/$name.mjpg"
+}
+
+make_clip() { # name, "loop" or "once", 60 fps frames per two film frames, film frames to keep
+    local name=$1 loop=$2 per_two=$3 work frames; shift 3
+    get_rife
+    work=$(mktemp -d "$PWD/.footage-work.XXXXXX")
+    mkdir "$work/film" "$work/rife" "$work/picked"
+    ffmpeg -v error -nostdin -y -i "footage/$name.mp4" -an -vf "scale=in_color_matrix=bt709:in_range=tv,format=rgb24" -fps_mode passthrough "$work/film/%08d.png"
+    frames=$(find "$work/film" -name '*.png' | wc -l | tr -d ' ')
+    if [ "$loop" = loop ]; then
+        # Smooth the step from the last frame back to the first as well.
+        frames=$((frames + 1))
+        cp "$work/film/00000001.png" "$work/film/$(printf %08d "$frames").png"
+    fi
+    "tools/rife/$RIFE_NAME/rife-ncnn-vulkan" -i "$work/film" -o "$work/rife" -m "$PWD/tools/rife/$RIFE_NAME/rife-v4.6" -n $((frames * per_two / 2)) 2> "$work/rife.log" \
+        || { cat "$work/rife.log" >&2; return 1; }
+    java tools/PickFrames.java "$work/film" "$work/rife" "$work/picked" "$loop" "$@"
+    to_mjpg "$name" in_range=pc -framerate 60 -i "$work/picked/%08d.png"
+    rm -rf "$work"
+}
+
+[ $# -gt 0 ] || set -- begin completed repair backUp youWin youLose dashboard 3dGameplay 2dGameplay onStart
+for name in "$@"; do
+    [ -s "src/View/$name.mjpg" ] && { echo "$name: already there"; continue; }
+    [ -s "footage/$name.mp4" ] || { echo "$name: footage/$name.mp4 is missing" >&2; exit 1; }
+    case $name in
+        # The ranges are shots where RIFE loses the wings of ships in front of
+        # the rushing trench walls, or bends the letters of USE THE FORCE.
+        begin) make_clip "$name" once 8 214-242 ;;
+        completed) make_clip "$name" once 8 79-101 ;;
+        backUp) make_clip "$name" once 8 0-36 74-125 162-198 ;;
+        repair|youWin|youLose) make_clip "$name" once 8 ;;
+        onStart|2dGameplay|3dGameplay) make_clip "$name" loop 9 ;;
+        dashboard) make_clip "$name" once 9 ;;
+        *) echo "$name: unknown clip" >&2; exit 1 ;;
+    esac
+    echo "$name: done"
+done

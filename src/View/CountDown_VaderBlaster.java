@@ -4,6 +4,7 @@ import Controller.Main;
 import Model.Vader.Vader;
 import Model.VaderBlaster.VaderBlaster;
 
+import java.util.ArrayList;
 import java.util.Timer;
 import java.util.TimerTask;
 
@@ -18,8 +19,14 @@ public class CountDown_VaderBlaster {
 
     class CountDownTask extends TimerTask {
         public void run() {
-            Main.runOnGameThread(() ->
-                    Main.gameData.enemyObjects.add(new VaderBlaster(0,0, (Vader)Main.gameData.enemyObjects.get(1))));
+            Main.runOnGameThread(() -> {
+                if (!Main.win.canvas.inBattle()) return;
+                for (var enemy : new ArrayList<>(Main.gameData.enemyObjects)) {
+                    if (enemy instanceof Vader) {
+                        Main.gameData.enemyObjects.add(new VaderBlaster(0,0, (Vader) enemy));
+                    }
+                }
+            });
             timer.cancel();
         }
     }

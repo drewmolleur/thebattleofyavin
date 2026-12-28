@@ -33,6 +33,12 @@ public class MyCanvas extends JPanel {
         setPreferredSize(new Dimension(GAME_WIDTH, GAME_HEIGHT));
     }
 
+    /** True in the two stages with ships and shots; false in menus, cutscenes and the last stage. */
+    public boolean inBattle() {
+        return backgroundState instanceof BackgroundState_2dGameplay_Offense
+                || backgroundState instanceof BackgroundState_2dGameplay_Defense;
+    }
+
     // Called from the game loop: draw the next frame off-screen, then ask Swing to show it.
     public void render() {
         long start = System.nanoTime();

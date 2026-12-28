@@ -340,6 +340,9 @@ public class Main {
     }
 
     static void processCollisions() {
+        if (!win.canvas.inBattle()) {
+            return; // no damage while a cutscene is playing
+        }
         var shooter = (Shooter) Main.gameData.fixedObjects.get(Main.INDEX_SHOOTER);
         for (var enemy : Main.gameData.enemyObjects) {
             if (shooter.collideWith(enemy)) {

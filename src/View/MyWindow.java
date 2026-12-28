@@ -104,7 +104,7 @@ public class MyWindow extends JFrame {
                 useTheForceButton.setVisible(true);
                 useTheForceButton.setEnabled(false);
                 canvas.backgroundState.goNext(canvas);
-                new CountDown(17.9 / AnimatedImage.CUTSCENE_SPEED); // CHANGE BACKGROUND STATE when begin.gif ends
+                new CountDown(16.1); // CHANGE BACKGROUND STATE when begin.gif ends
             }
         });
         helpButton.addActionListener(e -> {
@@ -129,19 +129,20 @@ public class MyWindow extends JFrame {
             } else System.exit(0);
         });
         repairButton.addActionListener(e -> {
-            if (Main.running) {
+            if (Main.running && canvas.inBattle()) {
                 repairButton.setEnabled(false);
                 Main.playSound(Main.repair);
-                canvas.backgroundState = new BackgroundState_2dGameplay_Repair();
-                new CountDown(5 / AnimatedImage.CUTSCENE_SPEED);
+                canvas.backgroundState = new BackgroundState_2dGameplay_Repair(canvas.backgroundState);
+                new CountDown(6); // when repair.gif ends
                 lightSaber=6;
             }
         });
         backUpButton.addActionListener(e -> {
-            if (Main.running) {
+            // Can also light up during a repair; it works once that is over.
+            if (Main.running && canvas.backgroundState instanceof BackgroundState_2dGameplay_Defense) {
                 Main.backUp.start();
                 canvas.backgroundState.goNext(canvas);
-                new CountDown(14.7 / AnimatedImage.CUTSCENE_SPEED); // when backUp.gif ends
+                new CountDown(13.2); // when backUp.gif ends
                 new CountDown_DisableButton(15);
                 backUpButton.setEnabled(false);
                 repairButton.setEnabled(false);
@@ -151,8 +152,8 @@ public class MyWindow extends JFrame {
             if (Main.running) {
                 Main.theMission.start();
                 System.out.println("YOU WIN! Remember: The Force Will Be With You... Always!");
-                new CountDown(18);
-                new CountDown_ShowButtons(18);
+                new CountDown(19); // when youWin.gif ends
+                new CountDown_ShowButtons(19);
                 CountDown_DisableButton.timer.cancel();
                 CountDown_UseTheForce.timer.cancel();
                 canvas.backgroundState.goNext(canvas);
