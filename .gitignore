@@ -6,7 +6,6 @@
 # Made by tools/make-smooth-footage.sh
 *.mjpg
 *.mjpg.part
-# What make-smooth-footage.sh works from and with
-/footage/
+# What make-smooth-footage.sh works with
 /tools/rife/
 /.footage-work.*

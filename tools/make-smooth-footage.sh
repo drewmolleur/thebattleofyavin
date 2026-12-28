@@ -8,8 +8,8 @@
 # between, up to 60. It cannot follow cuts, flashes and laser bolts;
 # tools/PickFrames.java keeps the original frames there.
 #
-# The game plays the GIFs when a .mjpg is missing. Neither the videos nor the
-# .mjpg files are in git. Needs macOS, ffmpeg and Java 11 or later. Existing
+# The game plays the GIFs when a .mjpg is missing. The .mjpg files are not
+# in git; the videos are, in Git LFS. Needs macOS, ffmpeg and Java 11 or later. Existing
 # files are kept; delete one to make it again.
 #
 # Usage: tools/make-smooth-footage.sh [clip name ...]
@@ -60,6 +60,7 @@ make_clip() { # name, "loop" or "once", 60 fps frames per two film frames, film 
 for name in "$@"; do
     [ -s "src/View/$name.mjpg" ] && { echo "$name: already there"; continue; }
     [ -s "footage/$name.mp4" ] || { echo "$name: footage/$name.mp4 is missing" >&2; exit 1; }
+    [ "$(wc -c < "footage/$name.mp4")" -gt 1000 ] || { echo "$name: the video is not downloaded yet, run 'git lfs pull' first" >&2; exit 1; }
     case $name in
         # The ranges are shots where RIFE loses the wings of ships in front of
         # the rushing trench walls, or bends the letters of USE THE FORCE.
